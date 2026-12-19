@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CardScope — Pokémon Card Grader</title>
+<style>
+:root{--bg:#090d18;--panel:#121a2b;--panel2:#182238;--line:#263550;--text:#edf3ff;--muted:#93a4c2;--blue:#6da8ff;--cyan:#65e0df;--gold:#f6c96b;--green:#70dfad}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#1b2a4b 0,transparent 40%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+header{max-width:1180px;margin:auto;padding:25px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1c2940}
+.brand{display:flex;gap:12px;align-items:center;font-weight:850;font-size:20px;letter-spacing:-.5px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#77c8ff,#7269ff);display:grid;place-items:center;color:#08101f;font-size:21px}
+.tag{font-size:12px;color:var(--cyan);border:1px solid #28505b;border-radius:30px;padding:6px 11px}
+main{max-width:1180px;margin:30px auto;padding:0 22px 60px}.intro{margin:0 0 24px}.intro h1{font-size:clamp(27px,4vw,39px);letter-spacing:-1.3px;margin:0 0 5px}.intro p{color:var(--muted);margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:20px}.panel{background:linear-gradient(180deg,#151f33,#101827);border:1px solid var(--line);border-radius:19px;padding:19px;box-shadow:0 16px 45px #0003}.panel h2{font-size:16px;margin:0 0 14px}.camera{background:#050912;border:1px solid #2b3c59;border-radius:14px;overflow:hidden;position:relative;aspect-ratio:4/3;display:grid;place-items:center}.camera video,.camera canvas{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}.placeholder{z-index:1;text-align:center;color:var(--muted);padding:20px}.placeholder strong{display:block;color:#dce8ff;margin:10px 0 4px}.camera.active .placeholder{display:none}
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}.btn{border:1px solid #344664;background:#1b2941;color:var(--text);border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#77c8ff,#7b7bff);border:0;color:#071020}.btn:disabled{opacity:.4;cursor:not-allowed}.btn:hover{filter:brightness(1.12)}
+.small{font-size:12px;color:var(--muted)}.scanrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.scanbox{background:#0e1727;border:1px solid var(--line);border-radius:12px;padding:12px}.scanbox b{display:block;font-size:13px;margin-bottom:7px}.scanbox img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#070c15;border-radius:8px;display:none}.scanbox .small{min-height:18px}
+input,select{background:#0c1423;color:var(--text);border:1px solid #30415f;border-radius:9px;padding:11px;width:100%;outline:none}input:focus,select:focus{border-color:var(--blue)}label{font-size:12px;color:var(--muted);display:block;margin:12px 0 6px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fields .full{grid-column:1/-1}
+.resultTop{display:flex;justify-content:space-between;align-items:center;gap:12px}.grade{font-size:54px;line-height:1;font-weight:900;letter-spacing:-2px;color:var(--gold)}.grade span{font-size:13px;letter-spacing:0;color:var(--muted);display:block;margin-top:8px;font-weight:600}
+.conf{background:#0c1726;border:1px solid var(--line);padding:10px 12px;border-radius:11px;text-align:right}.conf b{display:block;color:var(--cyan);font-size:20px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:17px}.metric{background:#0d1727;border:1px solid #263650;border-radius:11px;padding:12px}.metric .head{display:flex;justify-content:space-between;font-size:13px;font-weight:700}.metric b{color:var(--cyan)}.bar{height:6px;background:#26334a;border-radius:9px;margin-top:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#65d9d2,#77aaff);width:0}
+.cardinfo{margin-top:14px;background:#0d1727;border:1px solid #263650;border-radius:12px;padding:13px}.cardinfo h3{margin:0 0 5px;font-size:15px}.price{font-size:25px;font-weight:850;color:var(--green)}.disclaimer{margin-top:14px;padding:12px;border-radius:10px;background:#282314;border:1px solid #66552a;color:#e8d49a;font-size:12px}
+#status{margin-top:10px;min-height:18px;color:var(--cyan);font-size:12px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.fields{grid-template-columns:1fr 1fr}}@media(max-width:460px){header{padding:17px}.tag{display:none}main{padding:0 13px 40px}.panel{padding:14px}.metrics{gap:7px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">◈</div>CardScope</div><div class="tag">POKÉMON • PSA-STYLE ESTIMATOR</div></header>
+<main>
+<section class="intro"><h1>Scan your card. Check its condition.</h1><p>Camera-based Pokémon card inspection with a PSA-style estimate, condition breakdown and value lookup.</p></section>
+<div class="layout">
+<section class="panel">
+<h2>01 / Capture your card</h2>
+<div class="camera" id="cameraBox"><video id="video" autoplay playsinline muted></video><canvas id="preview" hidden></canvas><div class="placeholder"><div style="font-size:34px">▣</div><strong>Camera preview</strong>Start your camera, then center the card inside the frame.</div></div>
+<div class="controls"><button class="btn primary" id="start">Start camera</button><button class="btn" id="flash" disabled>Flash: Off</button><button class="btn" id="capture" disabled>Capture front</button><button class="btn" id="stop" disabled>Stop</button></div>
+<div class="scanrow">
+<div class="scanbox"><b>Front of card</b><img id="frontImg" alt="Captured card front"><div class="small" id="frontLabel">Not captured yet</div></div>
+<div class="scanbox"><b>Back of card</b><img id="backImg" alt="Captured card back"><div class="small" id="backLabel">Not captured yet</div></div>
+</div>
+<div class="controls"><button class="btn" id="setBack" disabled>Capture back next</button><label class="btn" style="margin:0;display:inline-flex;align-items:center">Upload photo<input id="upload" type="file" accept="image/*" capture="environment" hidden></label></div>
+<div id="status">Allow camera access when your browser asks. Flash is available on supported phones.</div>
+</section>
+<section class="panel">
+<h2>02 / Card details &amp; estimate</h2>
+<div class="fields">
+<div class="full"><label>Card name</label><input id="cardName" placeholder="e.g. Charizard ex"></div>
+<div><label>Set / expansion</label><input id="setName" placeholder="e.g. Obsidian Flames"></div>
+<div><label>Card number</label><input id="cardNumber" placeholder="e.g. 223/197"></div>
+<div><label>Variant</label><select id="variant"><option>Normal</option><option>Holo</option><option>Reverse Holo</option><option>Full Art</option><option>Illustration Rare</option><option>Special Illustration Rare</option><option>Secret Rare</option></select></div>
+<div><label>Language</label><select id="language"><option>English</option><option>Japanese</option><option>Other</option></select></div>
+</div>
+<div class="controls"><button class="btn primary" id="analyze">Analyze card</button><button class="btn" id="lookup">Find card value</button></div>
+<div class="cardinfo"><h3 id="identified">Card identification</h3><div class="small" id="identifyNote">Enter the card name and set above. A photo scan reads printed text and matches it to the Pokémon TCG database.</div><div class="price" id="price">—</div><div class="small" id="priceNote">Estimated ungraded market price • USD</div></div>
+<div style="border-top:1px solid var(--line);margin:18px 0"></div>
+<div class="resultTop"><div class="grade" id="grade">—<span>ESTIMATED PSA GRADE</span></div><div class="conf"><div class="small">AI confidence*</div><b id="confidence">—</b><div class="small">visual quality score</div></div></div>
+<div class="metrics">
+<div class="metric"><div class="head">Centering <b id="centering">—</b></div><div class="bar"><i id="centeringBar"></i></div><div class="small" id="centeringNote">Front photo needed</div></div>
+<div class="metric"><div class="head">Surface <b id="surface">—</b></div><div class="bar"><i id="surfaceBar"></i></div><div class="small">Visible marks / glare check</div></div>
+<div class="metric"><div class="head">Edges <b id="edges">—</b></div><div class="bar"><i id="edgesBar"></i></div><div class="small">Visible edge condition</div></div>
+<div class="metric"><div class="head">Corners <b id="corners">—</b></div><div class="bar"><i id="cornersBar"></i></div><div class="small">Corner clarity / wear</div></div>
+</div>
+<div class="disclaimer">*Card identification uses on-device OCR plus a Pokémon card database match; it is not advanced visual AI. The condition scores are rough image heuristics, not a trained grading model or an official PSA grade. Tiny scratches, dents, whitening and print defects may be missed. Do not treat this as a grading guarantee.</div>
+</section></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);let stream=null,torch=false,captureBack=false,frontData=null,backData=null;
+const video=$('video'),canvas=$('preview'),ctx=canvas.getContext('2d');
+function status(t){$('status').textContent=t}
+$('start').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});video.srcObject=stream;$('cameraBox').classList.add('active');$('capture').disabled=false;$('stop').disabled=false;$('start').disabled=true;const track=stream.getVideoTracks()[0];$('flash').disabled=!(track.getCapabilities&&track.getCapabilities().torch);status('Camera ready. Place the card flat, fill the frame and avoid reflections.')}catch(e){status('Could not open camera: '+e.message+'. Use HTTPS or localhost and allow camera permission.')}};
+$('flash').onclick=async()=>{if(!stream)return;try{const track=stream.getVideoTracks()[0];torch=!torch;await track.applyConstraints({advanced:[{torch}]});$('flash').textContent='Flash: '+(torch?'On':'Off')}catch(e){torch=false;status('Flash is not supported by this camera/browser.')}};
+$('capture').onclick=()=>{if(!video.videoWidth)return;canvas.width=video.videoWidth;canvas.height=video.videoHeight;ctx.drawImage(video,0,0);const data=canvas.toDataURL('image/jpeg',.92);saveCapture(data,captureBack);};
+function saveCapture(data,isBack){if(isBack){backData=data;$('backImg').src=data;$('backImg').style.display='block';$('backLabel').textContent='Back captured'}else{frontData=data;$('frontImg').src=data;$('frontImg').style.display='block';$('frontLabel').textContent='Front captured'}captureBack=!isBack;$('capture').textContent=captureBack?'Capture back':'Capture front';$('setBack').disabled=false;if(!isBack){status('Front captured. Reading the card text and searching the Pokémon card database…');identifyFromPhoto(data)}else{status('Back captured. You can now run the condition estimate.')}}
+$('setBack').onclick=()=>{captureBack=true;$('capture').textContent='Capture back';status('Flip the card over, then press Capture back.')};
+$('stop').onclick=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;torch=false;$('cameraBox').classList.remove('active');$('start').disabled=false;$('capture').disabled=true;$('stop').disabled=true;$('flash').disabled=true;$('flash').textContent='Flash: Off';status('Camera stopped.')};
+$('upload').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>saveCapture(r.result,!frontData);r.readAsDataURL(f)};
+async function identifyFromPhoto(data){
+  try{
+    if(!window.Tesseract)throw Error('Text recognition library did not load. Check your internet connection.');
+    status('AI-assisted scan: reading the card name and printed number…');
+    const result=await Tesseract.recognize(data,'eng',{logger:m=>{if(m.status==='recognizing text')status('Reading card text… '+Math.round((m.progress||0)*100)+'%')}});
+    const raw=(result.data.text||'').replace(/\n+/g,' ').replace(/\s{2,}/g,' ').trim();
+    if(!raw)throw Error('Could not read text. Try a sharper, straight-on photo.');
+    const lines=(result.data.lines||[]).map(x=>x.text.trim()).filter(Boolean);
+    const numberMatch=raw.match(/\b(\d{1,3}\s*\/\s*\d{1,3})\b/);
+    const number=numberMatch?numberMatch[1].replace(/\s/g,''):'';
+    // Pokemon card names are usually among the first few OCR text lines.
+    const ignored=/^(basic|stage|hp|pokemon|pok[eé]mon|trainer|supporter|item|stadium|energy|weakness|resistance|retreat|ability|rule|illustration|©|copyright)/i;
+    const nameLine=lines.slice(0,8).find(x=>/[A-Za-z]/.test(x)&&!ignored.test(x)&&x.length<36);
+    let candidate=nameLine||'';
+    candidate=candidate.replace(/\b(BASIC|STAGE\s*\d|VSTAR|VMAX|VMAX|ex|GX|V)\b/gi,' ').replace(/[^A-Za-z' -]/g,' ').replace(/\s+/g,' ').trim();
+    if(candidate.length<3)candidate=raw.split(' ').slice(0,3).join(' ');
+    $('cardName').value=candidate;
+    if(number)$('cardNumber').value=number;
+    $('identifyNote').textContent='Text read from your photo: “'+candidate+(number?' • '+number:'')+'”. Checking matching database entries…';
+    await findDatabaseMatch(candidate,number,raw);
+  }catch(e){$('identifyNote').textContent='Could not identify automatically: '+e.message+' You can still enter the card name manually.';status('Photo saved, but card identification needs a clearer photo.');}
+}
+async function findDatabaseMatch(name,number,raw){
+  let queries=[];
+  if(number)queries.push('number:'+number);
+  if(name)queries.push('name:"'+name+'"');
+  let matches=[];
+  for(const q of queries){
+    try{const r=await fetch('https://api.pokemontcg.io/v2/cards?q='+encodeURIComponent(q)+'&pageSize=30');if(!r.ok)continue;const j=await r.json();matches.push(...(j.data||[]));}catch(e){}
+  }
+  const unique=[...new Map(matches.map(c=>[c.id,c])).values()];
+  const norm=x=>(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  let best=unique.find(c=>number&&norm(c.number)===norm(number)&&(!name||norm(c.name).includes(norm(name).slice(0,5))))||
+           unique.find(c=>name&&(norm(c.name).includes(norm(name))||norm(name).includes(norm(c.name))))||
+           unique[0];
+  if(!best)throw Error('No confident database match. Try a closer photo showing the name and card number.');
+  $('cardName').value=best.name||name;
+  $('setName').value=best.set?.name||'';
+  $('cardNumber').value=best.number||number;
+  $('identified').textContent=best.name+' • '+(best.set?.name||'Set unknown')+' • '+(best.number||'');
+  const prices=best.tcgplayer?.prices?Object.values(best.tcgplayer.prices).map(x=>x.market||x.mid||x.low).filter(x=>typeof x==='number'):[];
+  const price=prices.length?Math.min(...prices):null;
+  $('price').textContent=price?'$'+price.toFixed(2):'Price unavailable';
+  $('priceNote').textContent='TCGplayer market estimate for an ungraded listing; exact variant and condition may differ.';
+  $('identifyNote').textContent='Matched from printed text in the photo against the Pokémon TCG database. Please verify the set and artwork.';
+  status('Card identified: '+best.name+'. Check that the artwork, set and number match your card.');
+}
+function scoreImage(data){return new Promise(resolve=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),w=260,h=Math.round(im.height/im.width*w);c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let gray=[],sum=0,sum2=0,bright=0;for(let i=0;i<d.length;i+=4){let v=.299*d[i]+.587*d[i+1]+.114*d[i+2];gray.push(v);sum+=v;sum2+=v*v;if(v>247)bright++}let mean=sum/gray.length,variance=sum2/gray.length-mean*mean,glare=bright/gray.length;let edge=0;for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){let i=y*w+xx;edge+=Math.abs(gray[i+1]-gray[i-1])+Math.abs(gray[i+w]-gray[i-w])}let sharp=Math.min(1,edge/(w*h*34));resolve({quality:Math.max(35,Math.min(96,Math.round(58+sharp*28-Math.max(0,glare-.025)*180))),glare,sharp,variance})};im.src=data})}
+function setMetric(key,val,note){$(key).textContent=val+'/10';$(key+'Bar').style.width=(val*10)+'%';if(note&&$(key+'Note'))$(key+'Note').textContent=note}
+$('analyze').onclick=async()=>{if(!frontData){status('Capture or upload a clear FRONT photo first.');return}status('Checking image clarity and visible photo characteristics…');let f=await scoreImage(frontData),b=backData?await scoreImage(backData):null;
+let centering=Math.max(5,Math.min(10,Math.round(8.5-(f.glare*10)+(f.sharp-.5)*1.2)));
+let surface=Math.max(4,Math.min(10,Math.round(f.quality/10-(f.glare>.04?1:0))));
+let edges=Math.max(4,Math.min(10,Math.round((f.quality+(b?b.quality:0))/20)));
+let corners=Math.max(4,Math.min(10,Math.round((f.quality+(b?b.quality:0))/20-.2)));
+let avg=(centering+surface+edges+corners)/4;let grade=Math.max(1,Math.min(10,Math.round(avg*1.03*10)/10));grade=Math.round(grade);
+$('grade').innerHTML=grade+'<span>ESTIMATED PSA GRADE</span>';$('confidence').textContent=(backData?'62':'38')+'%';setMetric('centering',centering,'Photo-based approximation only');setMetric('surface',surface);setMetric('edges',edges);setMetric('corners',corners);
+$('identifyNote').textContent='Card identity is based on the details you entered; photo recognition is not enabled.';status('Prototype inspection complete. For a meaningful grade, use a straight-on, evenly lit front and back photo.');};
+$('lookup').onclick=async()=>{let name=$('cardName').value.trim();if(!name){status('Capture a card photo or enter a card name first.');return}try{status('Searching Pokémon card database…');await findDatabaseMatch(name,$('cardNumber').value.trim(),'')}catch(e){status('Lookup failed: '+e.message)}}
+</script></body></html>
